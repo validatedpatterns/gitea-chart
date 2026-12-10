@@ -20,9 +20,8 @@ tests:
           path: spec.template.spec.initContainers[2].command
           value: ["/usr/sbin/configure_gpg_environment.sh"]
       - equal:
-          path: spec.template.spec.initContainers[2].securityContext
-          value:
-            runAsUser: 1000
+          path: spec.template.spec.initContainers[2].securityContext.runAsUser
+          value: null
       - equal:
           path: spec.template.spec.initContainers[2].env
           value:

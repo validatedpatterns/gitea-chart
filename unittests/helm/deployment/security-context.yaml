@@ -1,0 +1,158 @@
+suite: deployment template (security context)
+release:
+  name: gitea-unittests
+  namespace: testing
+templates:
+  - templates/gitea/deployment.yaml
+  - templates/gitea/config.yaml
+tests:
+  # helm-unittest retains null chart defaults that helm template omits.
+  - it: lets the platform assign a UID by default
+    template: templates/gitea/deployment.yaml
+    asserts:
+      - notExists:
+          path: spec.template.spec.securityContext.runAsUser
+      - equal:
+          value: null
+          path: spec.template.spec.initContainers[0].securityContext.runAsUser
+      - equal:
+          value: null
+          path: spec.template.spec.initContainers[1].securityContext.runAsUser
+      - equal:
+          value: null
+          path: spec.template.spec.initContainers[2].securityContext.runAsUser
+      - equal:
+          value: null
+          path: spec.template.spec.containers[0].securityContext.runAsUser
+  - it: lets the platform assign a UID with signing enabled
+    template: templates/gitea/deployment.yaml
+    set:
+      signing.enabled: true
+      signing.existingSecret: custom-gpg-secret
+    asserts:
+      - equal:
+          value: null
+          path: spec.template.spec.initContainers[2].securityContext.runAsUser
+      - equal:
+          value: null
+          path: spec.template.spec.initContainers[3].securityContext.runAsUser
+      - equal:
+          value: null
+          path: spec.template.spec.containers[0].securityContext.runAsUser
+  - it: does not replace an explicitly null UID
+    template: templates/gitea/deployment.yaml
+    set:
+      containerSecurityContext.runAsUser: null
+      signing.enabled: true
+      signing.existingSecret: custom-gpg-secret
+    asserts:
+      - notExists:
+          path: spec.template.spec.initContainers[2].securityContext.runAsUser
+      - notExists:
+          path: spec.template.spec.initContainers[3].securityContext.runAsUser
+  - it: does not add a UID to other security settings
+    template: templates/gitea/deployment.yaml
+    set:
+      containerSecurityContext.runAsNonRoot: true
+      signing.enabled: true
+      signing.existingSecret: custom-gpg-secret
+    asserts:
+      - isSubset:
+          path: spec.template.spec.initContainers[2].securityContext
+          content:
+            runAsNonRoot: true
+      - isSubset:
+          path: spec.template.spec.initContainers[3].securityContext
+          content:
+            runAsNonRoot: true
+      - isSubset:
+          path: spec.template.spec.containers[0].securityContext
+          content:
+            runAsNonRoot: true
+      - equal:
+          value: null
+          path: spec.template.spec.initContainers[2].securityContext.runAsUser
+      - equal:
+          value: null
+          path: spec.template.spec.initContainers[3].securityContext.runAsUser
+      - equal:
+          value: null
+          path: spec.template.spec.containers[0].securityContext.runAsUser
+  - it: preserves an explicitly configured UID 1000
+    template: templates/gitea/deployment.yaml
+    set:
+      containerSecurityContext.runAsUser: 1000
+      signing.enabled: true
+      signing.existingSecret: custom-gpg-secret
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext.runAsUser
+          value: 1000
+      - equal:
+          path: spec.template.spec.initContainers[1].securityContext.runAsUser
+          value: 1000
+      - equal:
+          path: spec.template.spec.initContainers[2].securityContext.runAsUser
+          value: 1000
+      - equal:
+          path: spec.template.spec.initContainers[3].securityContext.runAsUser
+          value: 1000
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.runAsUser
+          value: 1000
+  - it: preserves a custom UID and all other security settings
+    template: templates/gitea/deployment.yaml
+    set:
+      containerSecurityContext:
+        runAsUser: 1001230000
+        runAsGroup: 1001230000
+        runAsNonRoot: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
+      signing.enabled: true
+      signing.existingSecret: custom-gpg-secret
+    asserts:
+      - isSubset:
+          path: spec.template.spec.initContainers[2].securityContext
+          content:
+            runAsUser: 1001230000
+            runAsGroup: 1001230000
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+      - isSubset:
+          path: spec.template.spec.initContainers[3].securityContext
+          content:
+            runAsUser: 1001230000
+            runAsGroup: 1001230000
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+      - isSubset:
+          path: spec.template.spec.containers[0].securityContext
+          content:
+            runAsUser: 1001230000
+            runAsGroup: 1001230000
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+  - it: preserves an explicitly configured UID zero
+    template: templates/gitea/deployment.yaml
+    set:
+      containerSecurityContext.runAsUser: 0
+      signing.enabled: true
+      signing.existingSecret: custom-gpg-secret
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[2].securityContext.runAsUser
+          value: 0
+      - equal:
+          path: spec.template.spec.initContainers[3].securityContext.runAsUser
+          value: 0
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.runAsUser
+          value: 0

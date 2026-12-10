@@ -60,7 +60,6 @@ tests:
             if [ ! -d "${GNUPGHOME}" ]; then
               mkdir -pv "${GNUPGHOME}"
               chmod -v 700 "${GNUPGHOME}"
-              chown -v 1000:1000 "${GNUPGHOME}"
             fi
   - it: it does not chown /data even when image.fullOverride is set
     template: templates/gitea/init.yaml
