@@ -43,7 +43,9 @@ stringData:
     if [ ! -d "${GNUPGHOME}" ]; then
       mkdir -pv "${GNUPGHOME}"
       chmod -v 700 "${GNUPGHOME}"
+      {{- if not .Values.image.rootless }}
       chown -v 1000:1000 "${GNUPGHOME}"
+      {{- end }}
     fi
     {{- end }}
 
